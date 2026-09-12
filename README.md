@@ -1,12 +1,14 @@
 # E-commerce Backend — React Ready
 
-Express + Prisma (PostgreSQL/Supabase) + Mongoose (MongoDB/Atlas). Auth JWT por cookie, roles, productos, carrito, checkout, reviews, wishlist, subida de imágenes (Cloudinary), CORS, Swagger.
+Express + Prisma (PostgreSQL/Supabase) + Mongoose (MongoDB/Atlas). Auth JWT por cookie, roles,
+productos, carrito, checkout, pagos con Stripe, reviews, wishlist, subida de imágenes
+(Cloudinary), CORS, Swagger.
 
 ## Setup
 
 ```bash
 npm install
-cp .env.example .env   # rellenar con tus credenciales (Supabase, Mongo, Cloudinary, JWT_SECRET)
+cp .env.example .env   # rellenar con tus credenciales (ver tabla de abajo)
 npm run prisma:migrate # crea las tablas en Supabase
 npm run seed            # opcional: admin@thebridge.com / Admin123! + productos de ejemplo
 npm run dev
@@ -15,6 +17,22 @@ npm run dev
 - API: `http://localhost:3000`
 - Swagger: `http://localhost:3000/api/docs`
 - Healthcheck: `http://localhost:3000/api/health`
+
+## Variables de entorno
+
+Todas están documentadas en `.env.example`. Nunca se suben a git (`.env` está en `.gitignore`).
+
+| Variable | Para qué |
+|---|---|
+| `DATABASE_URL` / `DIRECT_URL` | Conexión a Postgres (Supabase) vía Prisma. `DIRECT_URL` solo la usan las migraciones |
+| `MONGO_URI` | Conexión a MongoDB Atlas (reviews, wishlist) |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Subida de imágenes de producto |
+| `STRIPE_SECRET_KEY` | Crear sesiones de pago (Stripe, modo test) — **nunca** va en el frontend |
+| `STRIPE_PUBLIC_KEY` | Clave pública de Stripe (documentada por si se usa Stripe.js más adelante) |
+| `JWT_SECRET` / `JWT_EXPIRES_IN` | Firma y expiración del token de sesión (va dentro de la cookie httpOnly) |
+| `CORS_ORIGIN` | URL(s) del frontend permitidas (separadas por coma si hay varias) |
+| `FRONTEND_URL` | URL del frontend usada para construir `success_url`/`cancel_url` de Stripe |
+| `PORT` / `NODE_ENV` | Puerto del servidor y entorno (`production` activa cookies `secure`/`sameSite: none`) |
 
 ## Scripts
 
@@ -28,7 +46,14 @@ npm run dev
 
 ## Deploy (Render)
 
-Build: `npm install && npx prisma generate` · Start: `npm start` · Variables de entorno: las mismas del `.env`. Cada `git push` redespliega solo.
+Build: `npm install && npx prisma generate` · Start: `npm start` · Variables de entorno: las
+mismas del `.env`, con dos cambios para producción:
+
+- `NODE_ENV=production` (activa cookies `secure` + `sameSite: none`, necesario para que
+  funcionen entre dominios distintos: Netlify y Render)
+- `CORS_ORIGIN` y `FRONTEND_URL` apuntando a la URL real de Netlify (no a `localhost:5173`)
+
+Cada `git push` a `main` redespliega solo.
 
 ## Estructura
 
@@ -74,4 +99,5 @@ prisma/          → schema, migraciones, seed
 | GET | /api/cart | ✅ | Ver carrito |
 | POST | /api/cart/items | ✅ | Añadir item |
 | DELETE | /api/cart/items/:itemId | ✅ | Quitar item |
-| POST | /api/cart/checkout | ✅ | Confirmar compra |
+| POST | /api/cart/checkout | ✅ | Confirmar compra (crea el pedido directamente) |
+| POST | /api/cart/checkout-session | ✅ | Crear sesión de pago Stripe (modo test) a partir del carrito |

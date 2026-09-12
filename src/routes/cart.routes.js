@@ -1,5 +1,11 @@
 import { Router } from "express";
-import { getCart, addItem, removeItem, checkout } from "../controllers/cart.controller.js";
+import {
+  getCart,
+  addItem,
+  removeItem,
+  checkout,
+  createCheckoutSession,
+} from "../controllers/cart.controller.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 
 const router = Router();
@@ -60,5 +66,17 @@ router.delete("/items/:itemId", removeItem);
  *       400: { description: Carrito vacío }
  */
 router.post("/checkout", checkout);
+
+/**
+ * @openapi
+ * /api/cart/checkout-session:
+ *   post:
+ *     tags: [Cart]
+ *     summary: Crear una sesión de pago de Stripe a partir del carrito (modo test)
+ *     responses:
+ *       200: { description: URL de la sesión de Stripe }
+ *       400: { description: Carrito vacío }
+ */
+router.post("/checkout-session", createCheckoutSession);
 
 export default router;
